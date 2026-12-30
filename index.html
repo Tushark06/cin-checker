@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CIN Checker — what does this company number mean?</title>
+<meta name="description" content="Paste a Corporate Identity Number (CIN) and see what each of its six parts means, and whether it looks valid.">
+<style>
+  :root{
+    --ink:#17201c; --muted:#5b6a62; --paper:#f7f5ef; --card:#fffdf8;
+    --line:#ddd6c4; --accent:#0e6b4f; --accent-soft:#e3f0e9;
+    --warn:#9a3b12; --warn-soft:#fbe9dd; --gold:#b07d1e;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Georgia,'Times New Roman',serif;background:var(--paper);color:var(--ink)}
+  .wrap{max-width:860px;margin:0 auto;padding:28px 18px 60px}
+  header{border-bottom:3px double var(--ink);padding-bottom:16px;margin-bottom:22px}
+  .kicker{font-family:ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(30px,6vw,46px);line-height:1.05;margin:8px 0 10px;font-weight:normal}
+  h1 em{color:var(--accent)}
+  .sub{color:var(--muted);font-size:17px;line-height:1.5;max-width:640px;margin:0}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:20px;box-shadow:0 2px 0 var(--line)}
+  label{font-family:ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:8px}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  input[type=text]{flex:1 1 320px;font-family:ui-monospace,Menlo,monospace;font-size:18px;letter-spacing:.06em;
+    padding:14px;border:1.5px solid var(--ink);border-radius:4px;background:#fff;text-transform:uppercase}
+  input[type=text]:focus{outline:3px solid var(--accent-soft);border-color:var(--accent)}
+  button{font-family:inherit;font-size:16px;cursor:pointer;border-radius:4px;border:1.5px solid var(--ink);
+    padding:13px 20px;background:var(--accent);color:#fff}
+  button:hover{background:#0a573f}
+  button.ghost{background:transparent;color:var(--ink);border-color:var(--line);padding:9px 14px;font-size:14px}
+  button.ghost:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+  .hint{color:var(--muted);font-size:14px;margin:10px 0 0;line-height:1.5}
+  .examples{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .examples span{font-size:14px;color:var(--muted)}
+  #result{margin-top:22px;display:none}
+  .verdict{border-radius:6px;padding:16px 20px;font-size:18px;line-height:1.45}
+  .verdict.ok{background:var(--accent-soft);border:1px solid var(--accent)}
+  .verdict.bad{background:var(--warn-soft);border:1px solid var(--warn)}
+  .verdict strong{font-size:20px}
+  .verdict ul{margin:8px 0 0;padding-left:20px;font-size:16px}
+  .segments{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 6px;font-family:ui-monospace,Menlo,monospace}
+  .seg{border:1.5px solid var(--ink);border-radius:4px;padding:8px 10px;background:#fff;text-align:center}
+  .seg b{font-size:19px;letter-spacing:.08em;display:block}
+  .seg small{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .seg.s1{background:#e3f0e9}.seg.s2{background:#fdf3d8}.seg.s3{background:#e8ecfb}
+  .seg.s4{background:#fbe9dd}.seg.s5{background:#f3e8fb}.seg.s6{background:#e6f4f6}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px}
+  .card .tag{font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+  .card h3{margin:6px 0 6px;font-size:20px;font-weight:normal}
+  .card p{margin:0;color:var(--muted);line-height:1.5;font-size:15px}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+  .copied{color:var(--accent);font-size:14px;align-self:center}
+  details{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px 18px}
+  summary{cursor:pointer;font-size:17px}
+  table{border-collapse:collapse;width:100%;margin-top:12px;font-size:15px}
+  th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+  th{font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  td.code{font-family:ui-monospace,Menlo,monospace;font-weight:bold;white-space:nowrap}
+  footer{margin-top:34px;color:var(--muted);font-size:14px;line-height:1.6;border-top:1px solid var(--line);padding-top:16px}
+  @media(max-width:560px){ input[type=text]{font-size:15px} button{width:100%} .actions button{width:auto} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">Corporate Identity Number</div>
+    <h1>Someone handed you a CIN.<br>Here is what it <em>actually says</em>.</h1>
+    <p class="sub">Every company registered in India gets a 21-character CIN. It is not random — it carries the listing status, industry, state, year, company type and registration number. Paste one below and read it in plain words.</p>
+  </header>
+
+  <div class="box">
+    <label for="cin">Enter a CIN</label>
+    <div class="row">
+      <input type="text" id="cin" placeholder="e.g. L17110MH1973PLC019786" autocomplete="off" spellcheck="false">
+      <button id="check" type="button">Check it</button>
+    </div>
+    <p class="hint">Lowercase and spaces are fine. You can even paste a whole paragraph — if there is a CIN inside it, this page will find it.</p>
+    <div class="examples">
+      <span>Try one:</span>
+      <button class="ghost" type="button" data-example="L17110MH1973PLC019786">Reliance Industries</button>
+      <button class="ghost" type="button" data-example="U62013MH2023PTC411571">FileSure</button>
+      <button class="ghost" type="button" data-example="U65999MH2015PTC269592">A finance company</button>
+    </div>
+  </div>
+
+  <section id="result" aria-live="polite">
+    <div class="verdict" id="verdict"></div>
+    <div class="segments" id="segments"></div>
+    <div class="cards" id="cards"></div>
+    <div class="actions">
+      <button class="ghost" type="button" id="copyText">Copy result</button>
+      <button class="ghost" type="button" id="copyLink">Copy share link</button>
+      <span class="copied" id="copied"></span>
+    </div>
+  </section>
+
+  <details>
+    <summary>State codes used in a CIN</summary>
+    <table id="stateTable"><thead><tr><th>Code</th><th>State / UT</th></tr></thead><tbody></tbody></table>
+  </details>
+  <details>
+    <summary>Common industry codes</summary>
+    <p class="hint">The five digits come from the NIC industry classification. These are the ones you will see most often; a code not listed here can still be genuine.</p>
+    <table id="industryTable"><thead><tr><th>Code</th><th>Industry</th></tr></thead><tbody></tbody></table>
+  </details>
+  <details>
+    <summary>Ownership type codes</summary>
+    <table id="ownerTable"><thead><tr><th>Code</th><th>Company type</th></tr></thead><tbody></tbody></table>
+  </details>
+
+  <footer>
+    This page only decodes the number itself and checks that its parts make sense. It does not look the company up in the official register, so a CIN that passes here is well-formed, not guaranteed to belong to a real, active company. Always cross-check an important CIN on the MCA portal or a trusted company-data source.
+  </footer>
+</div>
+
+<script>
+"use strict";
+
+/* ---------- reference tables (written by hand for this project) ---------- */
+var STATES = {
+  AN:"Andaman and Nicobar Islands", AP:"Andhra Pradesh", AR:"Arunachal Pradesh",
+  AS:"Assam", BR:"Bihar", CG:"Chhattisgarh", CH:"Chandigarh", DD:"Daman and Diu",
+  DL:"Delhi", DN:"Dadra and Nagar Haveli", GA:"Goa", GJ:"Gujarat",
+  HP:"Himachal Pradesh", HR:"Haryana", JH:"Jharkhand", JK:"Jammu and Kashmir",
+  KA:"Karnataka", KL:"Kerala", LA:"Ladakh", LD:"Lakshadweep", MH:"Maharashtra",
+  ML:"Meghalaya", MN:"Manipur", MP:"Madhya Pradesh", MZ:"Mizoram", NL:"Nagaland",
+  OD:"Odisha", OR:"Odisha (old code)", PB:"Punjab", PY:"Puducherry", RJ:"Rajasthan",
+  SK:"Sikkim", TN:"Tamil Nadu", TR:"Tripura", TS:"Telangana", UK:"Uttarakhand",
+  UA:"Uttarakhand (old code)", UP:"Uttar Pradesh", WB:"West Bengal"
+};
+
+var INDUSTRIES = {
+  "01110":"Growing of cereals and other crops", "10710":"Bakery products",
+  "11010":"Distilling and blending of spirits", "13110":"Preparation and spinning of textile fibres",
+  "17110":"Textiles — spinning, weaving and finishing", "20110":"Basic chemicals",
+  "21000":"Pharmaceuticals and medicinal products", "24100":"Iron and steel",
+  "25110":"Structural metal products", "26100":"Electronic components",
+  "27100":"Electric motors and generators", "28110":"Engines and turbines",
+  "29100":"Motor vehicles", "31000":"Furniture", "35100":"Electric power generation and distribution",
+  "41000":"Construction of buildings", "42100":"Roads and railways construction",
+  "45100":"Sale of motor vehicles", "46300":"Wholesale of food and beverages",
+  "46900":"Wholesale trade, general", "47110":"Retail stores, general",
+  "47910":"Retail sale via internet (e-commerce)", "49200":"Rail transport",
+  "52100":"Warehousing and storage", "55100":"Hotels and lodging",
+  "56100":"Restaurants and food service", "58110":"Book publishing",
+  "59110":"Motion picture production", "61100":"Wired telecom",
+  "61200":"Wireless telecom", "62011":"Software development",
+  "62012":"Business and domestic software consultancy", "62013":"Software / IT services",
+  "62020":"Computer consultancy", "62090":"Other IT services",
+  "63110":"Data processing and hosting", "64190":"Banking",
+  "64200":"Holding companies", "64920":"Credit granting / lending",
+  "65110":"Life insurance", "65120":"General insurance",
+  "65999":"Other financial services", "66110":"Administration of financial markets",
+  "68100":"Real estate, own or leased property", "68200":"Real estate on a fee or contract basis",
+  "69100":"Legal activities", "69200":"Accounting and tax consultancy",
+  "70100":"Head offices / management consultancy", "71100":"Architecture and engineering",
+  "72100":"Research and development, natural sciences", "73100":"Advertising",
+  "74999":"Other professional services", "77100":"Renting of motor vehicles",
+  "78100":"Employment placement agencies", "79110":"Travel agencies",
+  "80100":"Private security", "81100":"Combined facilities support",
+  "82110":"Combined office administrative services", "82990":"Other business support services",
+  "85100":"Pre-primary and primary education", "85300":"Higher education",
+  "85420":"Other education (coaching and training)", "86100":"Hospital activities",
+  "86900":"Other human health activities", "90000":"Creative, arts and entertainment",
+  "93110":"Sports facilities", "96090":"Other personal services"
+};
+
+var OWNERS = {
+  PLC:"Public Limited Company", PTC:"Private Limited Company",
+  OPC:"One Person Company", NPL:"Not-for-profit company (Section 8)",
+  FLC:"Foreign company, limited by shares (public)", FTC:"Foreign company, limited by shares (private)",
+  FLL:"Foreign company, limited by guarantee", GOI:"Government of India company",
+  GAT:"General Association (Section 8, old code)", ULT:"Unlimited company (public)",
+  ULL:"Unlimited company (private)", SGN:"State Government company",
+  GAP:"General Association, public",
+  NLC:"Not-for-profit, limited by shares"
+};
+
+/* ---------- core logic (kept separate so it can be tested) ---------- */
+function extractCIN(raw){
+  if(!raw) return "";
+  var text = String(raw).toUpperCase();
+  // a CIN hiding inside a paragraph
+  var found = text.match(/[LU][0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{6}/);
+  if(found && text.replace(/[^A-Z0-9]/g,"").length > 21) return found[0];
+  return text.replace(/[\s-]/g,"");
+}
+
+function checkCIN(raw, nowYear){
+  var cin = extractCIN(raw);
+  var yearNow = nowYear || new Date().getFullYear();
+  var errors = [], parts = null;
+
+  if(cin.length !== 21){
+    errors.push("A CIN is exactly 21 characters. This one has " + cin.length +
+      (cin.length < 21 ? " — " + (21 - cin.length) + " short. Check you copied the whole number."
+                       : " — " + (cin.length - 21) + " too many. Check for extra characters at the end."));
+    return { cin:cin, valid:false, errors:errors, parts:null };
+  }
+
+  var listing = cin[0], industry = cin.slice(1,6), state = cin.slice(6,8),
+      year = cin.slice(8,12), owner = cin.slice(12,15), reg = cin.slice(15,21);
+
+  if(listing !== "L" && listing !== "U")
+    errors.push("Character 1 is '" + listing + "'. It must be L (listed on a stock exchange) or U (unlisted).");
+  if(!/^[0-9]{5}$/.test(industry))
+    errors.push("Characters 2–6 ('" + industry + "') should be the 5-digit industry code, numbers only.");
+  if(!/^[A-Z]{2}$/.test(state))
+    errors.push("Characters 7–8 ('" + state + "') should be a two-letter state code, like MH or DL.");
+  else if(!STATES[state])
+    errors.push("'" + state + "' is not a real state code. Common ones: MH Maharashtra, DL Delhi, KA Karnataka, TN Tamil Nadu, GJ Gujarat.");
+  if(!/^[0-9]{4}$/.test(year))
+    errors.push("Characters 9–12 ('" + year + "') should be the four-digit year the company was incorporated.");
+  else if(+year > yearNow)
+    errors.push("The year " + year + " is in the future. A company cannot be incorporated in a year that has not happened — check those four digits.");
+  else if(+year < 1850)
+    errors.push("The year " + year + " looks too early for a registered Indian company. Check those four digits.");
+  if(!/^[A-Z]{3}$/.test(owner))
+    errors.push("Characters 13–15 ('" + owner + "') should be a three-letter ownership code, like PLC or PTC.");
+  else if(!OWNERS[owner])
+    errors.push("'" + owner + "' is not a known ownership code. The usual ones are PLC (public), PTC (private), OPC (one person) and NPL (not-for-profit).");
+  if(!/^[0-9]{6}$/.test(reg))
+    errors.push("The last six characters ('" + reg + "') should be the registration number, numbers only.");
+
+  parts = {
+    listing:{ value:listing, title: listing==="L" ? "Listed" : listing==="U" ? "Unlisted" : "Unknown",
+      note: listing==="L" ? "Listed on a stock exchange, so its shares trade publicly."
+          : listing==="U" ? "Not listed on a stock exchange. Most Indian companies are unlisted."
+          : "Should be L or U." },
+    industry:{ value:industry, title: INDUSTRIES[industry] || "Industry code " + industry,
+      note: INDUSTRIES[industry] ? "The business the company is in, from the NIC industry list."
+          : "Not in this page's short list of common codes. That alone does not make it wrong — there are hundreds of NIC codes." },
+    state:{ value:state, title: STATES[state] || "Unknown state code",
+      note: STATES[state] ? "The state whose Registrar of Companies holds this company's record."
+          : "This code does not match any Indian state or UT." },
+    year:{ value:year, title: "Incorporated in " + year,
+      note: /^[0-9]{4}$/.test(year) && +year <= yearNow
+        ? "That makes the company about " + (yearNow - +year) + " year" + (yearNow - +year === 1 ? "" : "s") + " old."
+        : "The year this company was founded." },
+    owner:{ value:owner, title: OWNERS[owner] || "Unknown ownership type",
+      note: owner==="PTC" ? "A private limited company — the most common type for startups and small businesses."
+          : owner==="PLC" ? "A public limited company, which can offer shares to the public."
+          : owner==="OPC" ? "A one person company, owned by a single person."
+          : owner==="NPL" ? "A not-for-profit company under Section 8."
+          : "The legal form of the company." },
+    reg:{ value:reg, title:"Registration no. " + reg,
+      note:"This company's number in its state's register. It is unique together with the rest of the CIN." }
+  };
+
+  return { cin:cin, valid:errors.length===0, errors:errors, parts:parts };
+}
+
+/* ---------- page wiring ---------- */
+if(typeof document !== "undefined"){
+  var $ = function(id){ return document.getElementById(id); };
+  var last = null;
+
+  function fillTable(id, obj){
+    var tb = $(id).querySelector("tbody"), html = "";
+    Object.keys(obj).sort().forEach(function(k){
+      html += "<tr><td class='code'>" + k + "</td><td>" + obj[k] + "</td></tr>";
+    });
+    tb.innerHTML = html;
+  }
+  fillTable("stateTable", STATES);
+  fillTable("industryTable", INDUSTRIES);
+  fillTable("ownerTable", OWNERS);
+
+  function render(raw){
+    var r = checkCIN(raw);
+    last = r;
+    $("result").style.display = "block";
+    $("copied").textContent = "";
+    var v = $("verdict");
+    if(r.valid){
+      v.className = "verdict ok";
+      v.innerHTML = "<strong>This CIN looks valid.</strong> All six parts make sense: " +
+        r.parts.listing.title.toLowerCase() + ", " + r.parts.industry.title.toLowerCase() +
+        ", registered in " + r.parts.state.title + " in " + r.parts.year.value +
+        ", a " + r.parts.owner.title.toLowerCase() + ".";
+    }else{
+      v.className = "verdict bad";
+      v.innerHTML = "<strong>This CIN does not look right.</strong><ul>" +
+        r.errors.map(function(e){ return "<li>" + e + "</li>"; }).join("") + "</ul>";
+    }
+    var segDefs = [["listing","Listing"],["industry","Industry"],["state","State"],
+                   ["year","Year"],["owner","Type"],["reg","Reg. no."]];
+    $("segments").innerHTML = r.parts ? segDefs.map(function(d,i){
+      return "<div class='seg s" + (i+1) + "'><b>" + r.parts[d[0]].value + "</b><small>" + d[1] + "</small></div>";
+    }).join("") : "";
+    $("cards").innerHTML = r.parts ? segDefs.map(function(d){
+      var p = r.parts[d[0]];
+      return "<div class='card'><div class='tag'>" + d[1] + " · " + p.value + "</div><h3>" +
+             p.title + "</h3><p>" + p.note + "</p></div>";
+    }).join("") : "";
+    if(r.cin){
+      var url = location.pathname + "?cin=" + encodeURIComponent(r.cin);
+      history.replaceState(null, "", url);
+    }
+  }
+
+  $("check").addEventListener("click", function(){ render($("cin").value); });
+  $("cin").addEventListener("keydown", function(e){ if(e.key === "Enter") render($("cin").value); });
+  document.querySelectorAll("[data-example]").forEach(function(b){
+    b.addEventListener("click", function(){ $("cin").value = b.dataset.example; render(b.dataset.example); });
+  });
+  function copy(text, msg){
+    function done(){ $("copied").textContent = msg; }
+    if(navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(text).then(done, done);
+    else{
+      var t = document.createElement("textarea"); t.value = text; document.body.appendChild(t);
+      t.select(); try{ document.execCommand("copy"); }catch(e){} t.remove(); done();
+    }
+  }
+  $("copyText").addEventListener("click", function(){
+    if(!last || !last.parts) return;
+    var p = last.parts;
+    copy(last.cin + "\n" + (last.valid ? "Looks valid." : "Problems: " + last.errors.join(" ")) +
+      "\nListing: " + p.listing.title + "\nIndustry: " + p.industry.title +
+      "\nState: " + p.state.title + "\nIncorporated: " + p.year.value +
+      "\nType: " + p.owner.title + "\nRegistration: " + p.reg.value, "Result copied.");
+  });
+  $("copyLink").addEventListener("click", function(){
+    if(!last) return;
+    copy(location.origin + location.pathname + "?cin=" + encodeURIComponent(last.cin), "Share link copied.");
+  });
+
+  var fromUrl = new URLSearchParams(location.search).get("cin");
+  if(fromUrl){ $("cin").value = fromUrl; render(fromUrl); }
+}
+
+if(typeof module !== "undefined" && module.exports){
+  module.exports = { checkCIN:checkCIN, extractCIN:extractCIN, STATES:STATES, INDUSTRIES:INDUSTRIES, OWNERS:OWNERS };
+}
+</script>
+</body>
+</html>
