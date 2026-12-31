@@ -8,9 +8,9 @@ that chat, so none is claimed here.
 
 I led this project. I decided to start early instead of leaving it for
 the deadline day, I decided what the page should and should not do,
-and I checked the final page before it went live. I used AI as a
-helper for parts of the build, mainly to speed up writing and checking
-the code, but the decisions, scope and final approval were mine.
+and I checked the final page before it went live. I built the page and used AI help for review, testing and small fixes. The
+decisions, scope and final approval were mine.
+ 
 
 - First I understood the problem myself: a CIN is a 21-character
   company ID that hides six parts, and my page had to explain those
